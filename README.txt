@@ -1,99 +1,41 @@
-Noto Sans Arabic Variable Font
-==============================
+name: Build Android APK
 
-This download contains Noto Sans Arabic as both a variable font and static fonts.
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
 
-Noto Sans Arabic is a variable font with these axes:
-  wdth
-  wght
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-This means all the styles are contained in a single file:
-  NotoSansArabic-VariableFont_wdth,wght.ttf
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-If your app fully supports variable fonts, you can now pick intermediate styles
-that aren’t available as static fonts. Not all apps support variable fonts, and
-in those cases you can use the static font files for Noto Sans Arabic:
-  static/NotoSansArabic_ExtraCondensed-Thin.ttf
-  static/NotoSansArabic_ExtraCondensed-ExtraLight.ttf
-  static/NotoSansArabic_ExtraCondensed-Light.ttf
-  static/NotoSansArabic_ExtraCondensed-Regular.ttf
-  static/NotoSansArabic_ExtraCondensed-Medium.ttf
-  static/NotoSansArabic_ExtraCondensed-SemiBold.ttf
-  static/NotoSansArabic_ExtraCondensed-Bold.ttf
-  static/NotoSansArabic_ExtraCondensed-ExtraBold.ttf
-  static/NotoSansArabic_ExtraCondensed-Black.ttf
-  static/NotoSansArabic_Condensed-Thin.ttf
-  static/NotoSansArabic_Condensed-ExtraLight.ttf
-  static/NotoSansArabic_Condensed-Light.ttf
-  static/NotoSansArabic_Condensed-Regular.ttf
-  static/NotoSansArabic_Condensed-Medium.ttf
-  static/NotoSansArabic_Condensed-SemiBold.ttf
-  static/NotoSansArabic_Condensed-Bold.ttf
-  static/NotoSansArabic_Condensed-ExtraBold.ttf
-  static/NotoSansArabic_Condensed-Black.ttf
-  static/NotoSansArabic_SemiCondensed-Thin.ttf
-  static/NotoSansArabic_SemiCondensed-ExtraLight.ttf
-  static/NotoSansArabic_SemiCondensed-Light.ttf
-  static/NotoSansArabic_SemiCondensed-Regular.ttf
-  static/NotoSansArabic_SemiCondensed-Medium.ttf
-  static/NotoSansArabic_SemiCondensed-SemiBold.ttf
-  static/NotoSansArabic_SemiCondensed-Bold.ttf
-  static/NotoSansArabic_SemiCondensed-ExtraBold.ttf
-  static/NotoSansArabic_SemiCondensed-Black.ttf
-  static/NotoSansArabic-Thin.ttf
-  static/NotoSansArabic-ExtraLight.ttf
-  static/NotoSansArabic-Light.ttf
-  static/NotoSansArabic-Regular.ttf
-  static/NotoSansArabic-Medium.ttf
-  static/NotoSansArabic-SemiBold.ttf
-  static/NotoSansArabic-Bold.ttf
-  static/NotoSansArabic-ExtraBold.ttf
-  static/NotoSansArabic-Black.ttf
+      - name: Install system dependencies for Buildozer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
+          pip install --upgrade pip cython==0.29.36 buildozer
 
-Get started
------------
+      - name: Cache Buildozer & Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            ~/.gradle
+          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
 
-1. Install the font files you want to use
+      - name: Build APK with Buildozer
+        run: buildozer android debug
 
-2. Use your app's font picker to view the font family and all the
-available styles
-
-Learn more about variable fonts
--------------------------------
-
-  https://developers.google.com/web/fundamentals/design-and-ux/typography/variable-fonts
-  https://variablefonts.typenetwork.com
-  https://medium.com/variable-fonts
-
-In desktop apps
-
-  https://theblog.adobe.com/can-variable-fonts-illustrator-cc
-  https://helpx.adobe.com/nz/photoshop/using/fonts.html#variable_fonts
-
-Online
-
-  https://developers.google.com/fonts/docs/getting_started
-  https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Fonts/Variable_Fonts_Guide
-  https://developer.microsoft.com/en-us/microsoft-edge/testdrive/demos/variable-fonts
-
-Installing fonts
-
-  MacOS: https://support.apple.com/en-us/HT201749
-  Linux: https://www.google.com/search?q=how+to+install+a+font+on+gnu%2Blinux
-  Windows: https://support.microsoft.com/en-us/help/314960/how-to-install-or-remove-a-font-in-windows
-
-Android Apps
-
-  https://developers.google.com/fonts/docs/android
-  https://developer.android.com/guide/topics/ui/look-and-feel/downloadable-fonts
-
-License
--------
-Please read the full license text (OFL.txt) to understand the permissions,
-restrictions and requirements for usage, redistribution, and modification.
-
-You can use them in your products & projects – print or digital,
-commercial or otherwise.
-
-This isn't legal advice, please consider consulting a lawyer and see the full
-license for all details.
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: community-share-2026-apk
+          path: bin/*.apk
